@@ -1,103 +1,162 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useEffect, ChangeEvent } from "react";
+
+type User = {
+  id: number;
+  name: string;
+  email: string;
+};
+
+export default function Page() {
+  const [users, setUsers] = useState<User[]>([]);
+  const [form, setForm] = useState({ name: "", email: "" });
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  const apiUrl = "http://localhost/users-api/api.php";
+
+  
+  const fetchUsers = async () => {
+    try {
+      const res = await fetch(apiUrl);
+      const data = await res.json();
+      setUsers(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  
+  const handleFormChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  
+  const handleAdd = async () => {
+    if (!form.name || !form.email) return;
+    try {
+      await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      setForm({ name: "", email: "" });
+      fetchUsers();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  
+  const handleEdit = (user: User) => {
+    setEditingId(user.id);
+    setForm({ name: user.name || "", email: user.email || "" });
+  };
+
+  
+  const handleUpdate = async () => {
+    if (!form.name || !form.email || editingId === null) return;
+    try {
+      await fetch(apiUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, id: editingId }),
+      });
+      setEditingId(null);
+      setForm({ name: "", email: "" });
+      fetchUsers();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  
+  const handleDelete = async (id: number) => {
+    try {
+      await fetch(`${apiUrl}?id=${id}`, { method: "DELETE" });
+      fetchUsers();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="max-w-xl mx-auto mt-10 p-4 bg-white shadow rounded hover:shadow-2xl">
+      <h1 className="text-2xl font-bold mb-4 text-center">User CRUD App</h1>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      
+      <div className="flex gap-2 mb-4">
+        <input
+          type="text"
+          name="name"
+          placeholder="Name"
+          className="border p-2 flex-1 rounded"
+          value={form.name}
+          onChange={handleFormChange}
+        />
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          className="border p-2 flex-1 rounded"
+          value={form.email}
+          onChange={handleFormChange}
+        />
+        {editingId ? (
+          <button
+            className="bg-yellow-500 text-white px-4 rounded"
+            onClick={handleUpdate}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            Update
+          </button>
+        ) : (
+          <button
+            className="bg-blue-500 text-white px-4 rounded"
+            onClick={handleAdd}
           >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+            Add
+          </button>
+        )}
+      </div>
+
+      
+      <table className="w-full border">
+        <thead>
+          <tr className="bg-gray-200">
+            <th className="border px-2 py-1">ID</th>
+            <th className="border px-2 py-1">Name</th>
+            <th className="border px-2 py-1">Email</th>
+            <th className="border px-2 py-1">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {users.map((user) => (
+            <tr key={user.id}>
+              <td className="border px-2 py-1">{user.id}</td>
+              <td className="border px-2 py-1">{user.name}</td>
+              <td className="border px-2 py-1">{user.email}</td>
+              <td className="border px-2 py-1 flex gap-2">
+                <button
+                  className="bg-yellow-400 px-2 rounded"
+                  onClick={() => handleEdit(user)}
+                >
+                  Edit
+                </button>
+                <button
+                  className="bg-red-500 text-white px-2 rounded"
+                  onClick={() => handleDelete(user.id)}
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
