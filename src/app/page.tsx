@@ -147,11 +147,16 @@ export default function Page() {
                   Edit
                 </button>
                 <button
-                  className="bg-red-500 text-white px-2 rounded"
-                  onClick={() => handleDelete(user.id)}
-                >
-                  Delete
-                </button>
+  className="bg-red-500 text-white px-2 rounded"
+  onClick={() => {
+    if (window.confirm("Are you sure you want to delete this user?")) {
+      handleDelete(user.id);
+    }
+  }}
+>
+  Delete
+</button>
+
               </td>
             </tr>
           ))}
